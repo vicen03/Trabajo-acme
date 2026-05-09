@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  db:
+    image: mariadb:10.11
+    container_name: acme-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root1234
+      MYSQL_DATABASE: acme_db
+      MYSQL_USER: acme_user
+      MYSQL_PASSWORD: acme1234
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - acme-db-data:/var/lib/mysql
+    networks:
+      - acme-net
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build: ./frontend
+    container_name: acme-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - acme-net
+
+networks:
+  acme-net:
+    driver: bridge
+
+volumes:
+  acme-db-data:
+
